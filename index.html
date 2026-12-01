@@ -384,7 +384,7 @@ function linha(t){
   const f = t.f, pf = f === t.a ? t.pa : t.pb, po = f === t.a ? t.pb : t.pa, xf = f === t.a ? t.xa : t.xb, xo = f === t.a ? t.xb : t.xa;
   const fr = t.g ? clube(f,'venc') : `${escudo(t.a)} <span class="sb">x</span> ${escudo(t.b)}`;
   return `<tr class="clic${t.ano === st.ano ? ' sel' : ''}" data-ano="${t.ano}"><td class="n"><b>${t.ano}</b></td><td>${fr}</td>
-    <td class="n"><b>${pf}º x ${po}º</b></td><td class="n"><b>${xf} x ${xo}</b></td><td>${garantiu(t)}</td>
+    <td class="n"><b>${pf}º</b> <span class="neg">x</span> <b>${po}º</b></td><td class="n"><b>${xf}</b> <span class="neg">x</span> <b>${xo}</b></td><td>${garantiu(t)}</td>
     <td class="n">${t.mv ? `<b>+${t.mv}</b> <span class="neg">na ${ord(t.mvR)}</span>` : '–'}</td><td class="n">${t.vir >= 3 && t.virR >= 5 ? `<b>+${t.vir}</b> <span class="neg">na ${ord(t.virR)}</span>` : '–'}</td></tr>`;
 }
 
