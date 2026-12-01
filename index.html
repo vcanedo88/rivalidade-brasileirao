@@ -133,7 +133,7 @@ h3{font-size:16px;margin:22px 0 4px}
 .d26 .dt b{display:block}.d26 .dt span{font-size:12.5px;color:var(--texto2)}
 @media (max-width:760px){.dfx.cab{display:none}.dfx{grid-template-columns:minmax(0,1fr)}.dfx .r{text-align:left}.d26{grid-template-columns:90px minmax(0,1fr)}.d26 .ex{grid-column:2}}
 .legfig{font-size:12.5px;color:var(--texto2);margin:0 0 6px}
-#tip .tl{display:flex;align-items:center;gap:6px;margin-top:3px}#tip .esc,#tip .esc-ph{width:20px;height:20px}
+#tip .tl{display:flex;align-items:center;gap:6px;margin-top:3px}#tip .tl.dm{margin-top:6px}#tip .sep{display:inline-block;width:1px;height:20px;background:#CFCFCF;margin:0 6px}#tip .gr{display:inline-flex;align-items:center;gap:3px;margin-right:10px;color:#5C5C5C}#tip .gr .esc{margin-left:2px}#tip .esc,#tip .esc-ph{width:20px;height:20px}
 #tip{position:fixed;z-index:50;pointer-events:none;background:#fff;color:#141414;border:1px solid #141414;box-shadow:0 4px 14px rgba(0,0,0,.15);font-family:"Poppins",system-ui,sans-serif;font-size:12.5px;line-height:1.4;padding:6px 9px;max-width:300px;opacity:0;transition:opacity .1s}
 .hb{display:grid;grid-template-columns:172px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;cursor:pointer}
 .hb .rot{display:flex;align-items:center;gap:6px;font-size:13.5px}
@@ -613,7 +613,7 @@ function dominio(){
     return {a, n: fr.length, fr, at, marg}; });
   const S = {Flamengo: serie('Flamengo'), Palmeiras: serie('Palmeiras')};
   $('domLeg1').innerHTML = `<span class="cl">${escudo('Flamengo')} Flamengo</span> &nbsp; <span class="cl">${escudo('Palmeiras')} Palmeiras</span> · de 0 a 3 rivais por temporada. Passe o cursor para ver quem ficou atrás.`;
-  linhasDom('domFig1', S, o => o.n, 0, 3, [0,1,2,3], o => `${o.fr.map(r => escudo(r)).join('') || '—'} atrás${o.at.length ? ' · à frente: ' + o.at.map(r => escudo(r)).join('') : ''}`);
+  linhasDom('domFig1', S, o => o.n, 0, 3, [0,1,2,3], o => `<span class="gr">${o.n} atrás${o.fr.length ? ':' : ''}${o.fr.map(r => escudo(r)).join('')}</span>${o.at.length ? `<span class="gr">à frente:${o.at.map(r => escudo(r)).join('')}</span>` : ''}`);
   const ms = [...S.Flamengo, ...S.Palmeiras].map(o => o.marg).filter(v => v != null);
   const lo = Math.floor(Math.min(...ms) / 10) * 10, hi = Math.ceil(Math.max(...ms) / 10) * 10, tks = []; for (let v = lo; v <= hi; v += 10) tks.push(v);
   linhasDom('domFig2', S, o => o.marg, lo, hi, tks, o => `<b>${o.marg > 0 ? '+' : ''}${f1(o.marg)}</b> pontos sobre a média dos rivais`);
@@ -651,7 +651,7 @@ function linhasDom(id, S, val, lo, hi, tks, tipTxt){
   const svg = box.querySelector('svg'), cap = box.querySelector('.cap'), gu = box.querySelector('.gu');
   const move = e => { const rc = svg.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, i = Math.max(0, Math.min(n - 1, Math.round((px - ml - 10) / (W - ml - mr - 20) * (n - 1))));
     gu.setAttribute('x1', X(i)); gu.setAttribute('x2', X(i)); gu.setAttribute('opacity', 1);
-    mostra(e, `<b>${2003 + i}</b>` + Object.entries(S).map(([c, L]) => `<span class="tl">${escudo(c)} ${val(L[i]) == null ? 'na Série B' : tipTxt(L[i])}</span>`).join('')); };
+    mostra(e, `<b>${2003 + i}</b>` + Object.entries(S).map(([c, L]) => `<span class="tl dm">${escudo(c)}<i class="sep"></i>${val(L[i]) == null ? 'na Série B' : tipTxt(L[i])}</span>`).join('')); };
   cap.addEventListener('pointermove', move); cap.addEventListener('pointerdown', move);
   cap.addEventListener('pointerleave', () => { esconde(); gu.setAttribute('opacity', 0); });
 }
