@@ -105,6 +105,13 @@ h3{font-size:16px;margin:22px 0 4px}
 .fig.hist{height:260px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 .fig text{font-family:var(--sans)}
+.medias{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:8px 0 6px}
+.med{background:var(--sutil);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.med .rt{font-size:12px;font-weight:700;color:var(--texto2)}
+.med .vl{display:flex;align-items:center;gap:8px;font-size:22px;font-variant-numeric:tabular-nums}
+.med .vl img,.med .vl .esc-ph{width:28px;height:28px}
+.med .df{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--texto2)}
+.med .df b{color:var(--roxo);font-size:15px}
 .legfig{font-size:12.5px;color:var(--texto2);margin:0 0 6px}
 #tip{position:fixed;z-index:50;pointer-events:none;background:#fff;color:#141414;border:1px solid #141414;box-shadow:0 4px 14px rgba(0,0,0,.15);font-family:"Poppins",system-ui,sans-serif;font-size:12.5px;line-height:1.4;padding:6px 9px;max-width:300px;opacity:0;transition:opacity .1s}
 .hb{display:grid;grid-template-columns:172px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;cursor:pointer}
@@ -208,7 +215,7 @@ button:focus-visible{outline:2px solid var(--roxo);outline-offset:2px}
   <p><b>Garantia matemática:</b> depois de cada jogo, na ordem em que foram disputados (jogos adiados contam na data em que aconteceram), comparei os pontos de um clube com o máximo que o rival ainda podia fazer vencendo todos os jogos que faltavam. Garantido é quando o rival não alcança mais. Se só desse para empatar em pontos, contei como garantido apenas quando o rival também não alcançava o número de vitórias (1º critério). Quando nada disso resolveu antes do fim, a disputa aparece como decidida no desempate.</p>
   <p><b>Quem terminou à frente:</b> classificação final oficial, com as decisões do STJD. A garantia usa os resultados de campo; o caso em que o tribunal mudou a ordem (Fla-Flu de 2013) aparece marcado.</p>
   <p><b>Placar do clássico:</b> todos os anos desde 2003. Com só um na Série A, ele terminou à frente; com os dois fora, vale a posição na Série B (Wikipédia), e quando nenhum dos dois estava na Série B o ano fica sem comparação. O filtro de cada clássico mostra também só as temporadas com os dois na Série A.</p>
-  <p><b>Somatório de pontos:</b> soma dos pontos finais de cada temporada; ano fora da Série A vale zero. 2026 até a 37ª rodada.</p>
+  <p><b>Somatório e média de pontos:</b> pontos finais de cada temporada (classificação oficial). Na média "só Série A", só os anos com os dois na Série A; na média de todos os anos, ano fora da Série A vale zero para quem estava fora (com os dois fora, zero para os dois), dividindo pelo total de temporadas desde a primeira em que um deles esteve na Série A. 2026 até a 37ª rodada.</p>
   <p><b>Maior vantagem e viradas:</b> diferença de pontos na tabela de cada rodada (jogos com rodada até a R); jogos adiados podem deixar um clube com um jogo a menos.</p>
   <p><b>Dados:</b> jogos de 2003 a 2025 do Brasileirão Dataset (adaoduque, GitHub), conferidos com as tabelas finais oficiais (Wikipédia e RSSSF); 2026 pelo painel de horários do canal e a 37ª rodada pelo Sofascore. Correções: W.O. de Brasiliense x Vasco (2005, 1ª rodada, 0 x 1 no STJD); classificação oficial de 2003 a 2005 com as decisões do tribunal. 2003 e 2004 tiveram 24 clubes e 46 rodadas; 2005, 22 clubes e 42 rodadas. A temporada 2020 terminou em fevereiro de 2021. Em 2016, Atlético-MG x Chapecoense não foi disputado.</p>
   <p><b>Clássicos:</b> 27 rivalidades locais escolhidas pelo canal. "Outros duelos estaduais" traz todos os pares do mesmo estado que se cruzaram na Série A.</p>
@@ -261,6 +268,16 @@ function resumoPar(p){
   return {L, w, tot, seq, dono, ult, nt: L.filter(r => r.w).length, n: L.filter(r => r.tipo === 'A' && r.w).length, aberto: L.some(r => r.tipo === 'A' && !r.w)};
 }
 
+
+/* média de pontos por campeonato: só Série A (os dois na A) ou todos os anos (fora da Série A = 0) */
+function mediaPts(p, soA){
+  const L = anosPar(p).filter(r => !soA || r.tipo === 'A'), pt = (c, a) => (D.pts[c] || {})[a] || 0;
+  if (!L.length) return null;
+  const a = L.reduce((x,r) => x + pt(p.a, r.ano), 0) / L.length, b = L.reduce((x,r) => x + pt(p.b, r.ano), 0) / L.length;
+  return {n: L.length, a, b, d: a - b};
+}
+const f1 = v => v.toFixed(1).replace('.', ',');
+const sinal = v => (v >= 0 ? '+' : '−') + f1(Math.abs(v));
 /* tooltip */
 const tip = $('tip');
 function mostra(e, html){ tip.innerHTML = html; tip.style.opacity = 1; const x = e.clientX, y = e.clientY, w = tip.offsetWidth, h = tip.offsetHeight;
@@ -329,8 +346,11 @@ function detalhe(){
       const tt = r.tipo === 'A' ? (r.w ? `${r.w} à frente` : 'em aberto') : r.tipo === 'fora' ? `${r.fora} fora da Série A` : r.tipo === 'B' ? r.txt : 'os dois fora da Série A, sem comparação';
       return `<div class="ano ${cls}" title="${r.ano}: ${esc(tt)}"><div class="cx">${r.w ? escudo(r.w) : (r.tipo === 'A' ? '?' : '–')}</div>${String(r.ano).slice(2)}</div>`; }).join('')}</div>
     <div class="legfx"><span><i></i>os dois na Série A</span><span><i style="border:2px solid #400078"></i>o rival estava fora da Série A</span><span><i style="border:2px dashed #8A8A8A"></i>os dois fora: vale a Série B</span><span>– sem comparação</span></div>
-    <h3>Somatório de pontos ${so ? 'nos anos com os dois na Série A' : 'desde ' + s.L[0].ano}</h3>
+    <h3>Pontos: média por campeonato e somatório ${so ? 'nos anos com os dois na Série A' : 'desde ' + s.L[0].ano}</h3>
     <div class="legfig">${so ? 'Pontos de cada um nas temporadas com os dois na Série A.' : 'Ano fora da Série A conta zero para quem estava fora.'} 2026 até a 37ª rodada. Passe o cursor para ver cada ano.</div>
+    <div class="medias">${[[true, 'Só com os dois na Série A'], [false, 'Todos os anos (fora da elite = 0)']].map(([soA, rot]) => { const m = mediaPts(p, soA); if (!m) return '';
+      const lid = m.d >= 0 ? p.a : p.b;
+      return `<div class="med"><span class="rt">${rot} · ${m.n} temporada${m.n === 1 ? '' : 's'}</span><span class="vl">${escudo(p.a)}<b>${f1(m.a)}</b><span class="sb">x</span><b>${f1(m.b)}</b>${escudo(p.b)}</span><span class="df">${escudo(lid)} <b>${f1(Math.abs(m.d))}</b> ponto${Math.abs(m.d) >= 1.95 ? 's' : ''} a mais por campeonato</span></div>`; }).join('')}</div>
     <div class="fig hist" id="figPts"></div>
     <h3>A diferença de pontos no fim de cada temporada</h3>
     <div class="fig hist" id="figHist"></div>
@@ -502,8 +522,8 @@ function clubes(){
     return {p, r, s, cedo, fora}; });
   const tot = R.reduce((o,x) => (o[0] += x.s.tot[c], o[1] += x.s.tot[x.r], o), [0,0]);
   $('clDet').innerHTML = `<div class="placar" style="margin-top:28px;padding-top:18px;border-top:2px solid #141414"><span class="lado">${escudo(c)}${esc(c)}</span><span class="num${tot[0] >= tot[1] ? ' lid' : ''}">${tot[0]}</span><span class="x">x</span><span class="num${tot[1] > tot[0] ? ' lid' : ''}">${tot[1]}</span><span class="lg">contra os rivais locais desde 2003, contando os anos fora da elite</span></div>
-  <div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th>Rival</th><th class="n">À frente</th><th class="n">Atrás</th><th class="n">Só com os dois na Série A</th><th class="n">Sequência atual</th><th class="n">Garantiu mais cedo</th><th class="n">Última vez à frente</th><th class="n">Última vez atrás</th></tr></thead><tbody>
-  ${R.map(x => `<tr class="clic" data-k="${esc(x.p.k)}"><td>${clube(x.r)}</td><td class="n"><b>${x.s.tot[c]}</b></td><td class="n">${x.s.tot[x.r]}</td><td class="n">${x.s.w[c]} x ${x.s.w[x.r]}</td>
+  <div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th>Rival</th><th class="n">À frente</th><th class="n">Atrás</th><th class="n">Só com os dois na Série A</th><th class="n">Pontos a mais por campeonato<br><span style="font-weight:500">Série A · todos os anos</span></th><th class="n">Sequência atual</th><th class="n">Garantiu mais cedo</th><th class="n">Última vez à frente</th><th class="n">Última vez atrás</th></tr></thead><tbody>
+  ${R.map(x => `<tr class="clic" data-k="${esc(x.p.k)}"><td>${clube(x.r)}</td><td class="n"><b>${x.s.tot[c]}</b></td><td class="n">${x.s.tot[x.r]}</td><td class="n">${x.s.w[c]} x ${x.s.w[x.r]}</td><td class="n">${(() => { const m1 = mediaPts(x.p, true), m2 = mediaPts(x.p, false), sg = m => m ? sinal(x.p.a === c ? m.d : -m.d) : '–'; return `<b>${sg(m1)}</b> · ${sg(m2)}`; })()}</td>
     <td class="n">${x.s.dono ? (x.s.dono === c ? `<b>${x.s.seq} à frente</b>` : `${x.s.seq} atrás`) : '–'}</td><td class="n">${x.cedo ? `${x.cedo.ano}, ${ord(x.cedo.g.r)} rodada` : '–'}</td>
     <td class="n">${x.s.ult(c) || 'nunca'}</td><td class="n">${x.s.ult(x.r) || 'nunca'}</td></tr>`).join('')}</tbody></table></div>
   <p class="h2sub" style="margin-top:8px">À frente e atrás contam todos os anos: quem estava na Série A terminou à frente de quem estava fora; com os dois fora, vale a Série B.</p>`;
