@@ -118,6 +118,20 @@ h3{font-size:16px;margin:22px 0 4px}
 .med .vl img,.med .vl .esc-ph{width:28px;height:28px}
 .med .df{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--texto2)}
 .med .df b{color:var(--roxo);font-size:15px}
+.domt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#domEsc{display:inline-flex;gap:4px}#domEsc img{width:34px;height:34px;object-fit:contain}
+.abas button img{width:18px;height:18px;object-fit:contain;vertical-align:-3px;margin-right:3px}
+.dfx{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linha);cursor:pointer}
+.dfx:hover{background:var(--s1)}
+.dfx.cab{cursor:default;padding:0;border:0}.dfx.cab:hover{background:none}.dfx .c.a{border:0;height:16px;font-size:11px;color:var(--texto2);background:none}
+.dfx .fx{display:flex;flex-wrap:wrap;gap:3px}
+.dfx .c{width:30px;height:30px;border:1px solid var(--linha);display:flex;align-items:center;justify-content:center;background:#fff}
+.dfx .c img,.dfx .c .esc-ph{width:22px;height:22px}
+.dfx .c.fora{border:2px solid var(--roxo)}.dfx .c.B{border:2px dashed #8A8A8A}.dfx .c.ab{border:2px solid var(--verde)}
+.dfx .r{font-size:13px;color:var(--texto2);text-align:right}.dfx .r b{color:var(--texto);font-size:16px}
+.d26{display:grid;grid-template-columns:110px 150px minmax(0,1fr);gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--linha);font-size:14px}
+.d26 .dt b{display:block}.d26 .dt span{font-size:12.5px;color:var(--texto2)}
+@media (max-width:760px){.dfx.cab{display:none}.dfx{grid-template-columns:minmax(0,1fr)}.dfx .r{text-align:left}.d26{grid-template-columns:90px minmax(0,1fr)}.d26 .ex{grid-column:2}}
 .legfig{font-size:12.5px;color:var(--texto2);margin:0 0 6px}
 #tip .tl{display:flex;align-items:center;gap:6px;margin-top:3px}#tip .esc,#tip .esc-ph{width:20px;height:20px}
 #tip{position:fixed;z-index:50;pointer-events:none;background:#fff;color:#141414;border:1px solid #141414;box-shadow:0 4px 14px rgba(0,0,0,.15);font-family:"Poppins",system-ui,sans-serif;font-size:12.5px;line-height:1.4;padding:6px 9px;max-width:300px;opacity:0;transition:opacity .1s}
@@ -182,6 +196,7 @@ button:focus-visible{outline:2px solid var(--roxo);outline-offset:2px}
   <button role="tab" data-t="recordes">Recordes</button>
   <button role="tab" data-t="ano2026">2026</button>
   <button role="tab" data-t="clubes">Por clube</button>
+  <button role="tab" data-t="dominio" id="abaDom">Domínio</button>
 </nav>
 
 <section id="classicos">
@@ -223,6 +238,27 @@ button:focus-visible{outline:2px solid var(--roxo);outline-offset:2px}
   <p class="h2sub">O retrospecto de cada clube contra os rivais locais desde 2003.</p>
   <div class="escgrade" id="clGrade"></div>
   <div id="clDet"></div>
+</section>
+
+<section id="dominio" class="hide">
+  <h2 class="domt"><span id="domEsc"></span>O domínio de Flamengo e Palmeiras <em>sobre os rivais locais</em></h2>
+  <p class="h2sub">Flamengo contra Fluminense, Vasco e Botafogo; Palmeiras contra Corinthians, São Paulo e Santos. Todos os anos desde 2003, contando quando alguém esteve fora da elite.</p>
+  <div class="kpis" id="domKpis"></div>
+  <h3>Quantos rivais locais ficaram para trás em cada temporada</h3>
+  <div class="legfig" id="domLeg1"></div>
+  <div class="fig hist" id="domFig1"></div>
+  <h3>Pontos a mais que a média dos rivais locais na Série A</h3>
+  <div class="legfig">Pontos do clube menos a média dos rivais que estavam na Série A naquele ano. Em 2003 e 2013, o Palmeiras estava na Série B. 2026 até a 37ª rodada.</div>
+  <div class="fig hist" id="domFig2"></div>
+  <h3>Ano a ano, os seis clássicos</h3>
+  <div class="legfig">Escudo de quem terminou à frente. Contorno roxo: o rival estava fora da Série A. Clique numa linha para abrir o clássico.</div>
+  <div id="domFaixas"></div>
+  <h3>2026: os seis garantidos com 6 a 9 jogos de sobra</h3>
+  <div id="dom26"></div>
+  <h3>Somatório de pontos desde 2003</h3>
+  <div class="chips" id="domChips" style="margin:6px 0 8px"></div>
+  <div class="medias" id="domMed"></div>
+  <div class="fig hist" id="domPts"></div>
 </section>
 
 <section id="metodo">
@@ -390,9 +426,9 @@ function linha(t){
 }
 
 /* somatório de pontos ano a ano (fora da Série A = 0) */
-function desenhaPts(){
-  const box = $('figPts'); if (!box) return;
-  const p = PK[st.par], s = resumoPar(p), temFora = s.L.some(r => r.tipo === 'fora' || r.tipo === 'B'), so = st.modo === 'serieA' || !temFora;
+function desenhaPts(boxId = 'figPts', k = null, forceSo = null){
+  const box = $(boxId); if (!box) return;
+  const p = PK[k || st.par], s = resumoPar(p), temFora = s.L.some(r => r.tipo === 'fora' || r.tipo === 'B'), so = forceSo !== null ? forceSo : (st.modo === 'serieA' || !temFora);
   const L = s.L.filter(r => !so || r.tipo === 'A');
   const pt = (c, a) => (D.pts[c] || {})[a] || 0;
   let ca = 0, cb = 0; const S = L.map(r => ({ano:r.ano, a:pt(p.a, r.ano), b:pt(p.b, r.ano), ca: ca += pt(p.a, r.ano), cb: cb += pt(p.b, r.ano)}));
@@ -482,7 +518,7 @@ function desenha(){
   capt.addEventListener('pointermove', move); capt.addEventListener('pointerdown', move);
   capt.addEventListener('pointerleave', () => { esconde(); guia.setAttribute('opacity', 0); });
 }
-let ro; if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (!$('classicos').classList.contains('hide')) { desenhaPts(); desenhaHist(); desenha(); } }); ro.observe($('classicos')); }
+let ro; if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (!$('classicos').classList.contains('hide')) { desenhaPts(); desenhaHist(); desenha(); } }); ro.observe($('classicos')); const ro2 = new ResizeObserver(() => { if (!$('dominio').classList.contains('hide')) dominio(); }); ro2.observe($('dominio')); }
 
 /* ---------- RECORDES ---------- */
 const sr = {tipo:'classico'};
@@ -550,14 +586,84 @@ function clubes(){
   $('clDet').querySelectorAll('tr.clic').forEach(tr => tr.onclick = () => vai(tr.dataset.k));
 }
 
+
+/* ---------- DOMÍNIO FLAMENGO E PALMEIRAS ---------- */
+const DOM = {Flamengo:['Fluminense','Vasco','Botafogo'], Palmeiras:['Corinthians','São Paulo','Santos']};
+const CORD = {Flamengo:'#C8102E', Palmeiras:'#006437'};
+const sd = {k:null};
+const parDe = (a, b) => PK[key(a, b)];
+function anoDe(p, ano){ return anosPar(p).find(r => r.ano === ano); }
+function dominio(){
+  $('domEsc').innerHTML = escudo('Flamengo') + escudo('Palmeiras');
+  const pares = Object.entries(DOM).flatMap(([c, rs]) => rs.map(r => ({c, r, p: parDe(c, r)})));
+  // últimas 10 temporadas com os dois na Série A
+  let v10 = 0, n10 = 0; pares.forEach(x => { const L = anosPar(x.p).filter(r => r.tipo === 'A' && r.w).slice(-10); n10 += L.length; v10 += L.filter(r => r.w === x.c).length; });
+  const fv = parDe('Flamengo','Vasco'), sfv = resumoPar(fv), pc = parDe('Corinthians','Palmeiras'), spc = resumoPar(pc);
+  const t26 = pares.map(x => ({...x, t: T.find(t => t.ano === 2026 && t.k === x.p.k)})).filter(x => x.t && x.t.g).sort((a,b) => a.t.g.d < b.t.g.d ? -1 : 1);
+  $('domKpis').innerHTML = `
+  <div class="kpi destaque"><span class="rot">Últimas 10 temporadas</span><b>${v10} de ${n10}</b><span class="det">disputas com os seis rivais locais em que Flamengo e Palmeiras terminaram à frente (só anos com os dois na Série A)</span></div>
+  <div class="kpi"><span class="rot">2026</span><b>${t26.length} de 6</b><span class="det">garantidos até a ${ord(Math.max(...t26.map(x => x.t.g.r)))} rodada; o primeiro foi o Derby, em ${dCurta(t26[0].t.g.d)} (${ord(t26[0].t.g.r)} rodada, ${t26[0].t.g.rem} jogos de sobra)</span></div>
+  <div class="kpi"><span class="rot">Flamengo x Vasco</span><b>${escudo('Flamengo')}${sfv.seq} seguidas</b><span class="det">à frente desde 2013, contando os anos do Vasco na Série B; o Vasco não fica na frente desde ${sfv.ult('Vasco')}</span></div>
+  <div class="kpi"><span class="rot">Palmeiras x Corinthians</span><b>${escudo('Palmeiras')}${spc.seq} seguidas</b><span class="det">o Corinthians não termina à frente do Palmeiras desde ${spc.ult('Corinthians')}</span></div>`;
+  // séries por ano
+  const anos = []; for (let a = 2003; a <= 2026; a++) anos.push(a);
+  const serie = c => anos.map(a => { const res = DOM[c].map(r => ({r, x: anoDe(parDe(c, r), a)})); const fr = res.filter(o => o.x && o.x.w === c).map(o => o.r), at = res.filter(o => o.x && o.x.w && o.x.w !== c).map(o => o.r);
+    const inA = (D.pts[c] || {})[a] != null, riv = DOM[c].filter(r => (D.pts[r] || {})[a] != null);
+    const marg = inA && riv.length ? D.pts[c][a] - riv.reduce((s, r) => s + D.pts[r][a], 0) / riv.length : null;
+    return {a, n: fr.length, fr, at, marg}; });
+  const S = {Flamengo: serie('Flamengo'), Palmeiras: serie('Palmeiras')};
+  $('domLeg1').innerHTML = `<span class="cl">${escudo('Flamengo')} Flamengo</span> &nbsp; <span class="cl">${escudo('Palmeiras')} Palmeiras</span> · de 0 a 3 rivais por temporada. Passe o cursor para ver quem ficou atrás.`;
+  linhasDom('domFig1', S, o => o.n, 0, 3, [0,1,2,3], o => `${o.fr.map(r => escudo(r)).join('') || '—'} atrás${o.at.length ? ' · à frente: ' + o.at.map(r => escudo(r)).join('') : ''}`);
+  const ms = [...S.Flamengo, ...S.Palmeiras].map(o => o.marg).filter(v => v != null);
+  const lo = Math.floor(Math.min(...ms) / 10) * 10, hi = Math.ceil(Math.max(...ms) / 10) * 10, tks = []; for (let v = lo; v <= hi; v += 10) tks.push(v);
+  linhasDom('domFig2', S, o => o.marg, lo, hi, tks, o => `<b>${o.marg > 0 ? '+' : ''}${f1(o.marg)}</b> pontos sobre a média dos rivais`);
+  // faixas
+  $('domFaixas').innerHTML = `<div class="dfx cab"><div></div><div class="fx">${anos.map(a => `<span class="c a">${String(a).slice(2)}</span>`).join('')}</div><div></div></div>` + pares.map(x => { const s = resumoPar(x.p), L = s.L;
+    return `<div class="dfx" data-k="${esc(x.p.k)}"><div>${duo(x.c, x.r)}</div><div class="fx">${L.map(r => `<span class="c ${r.tipo === 'A' ? (r.w ? '' : 'ab') : r.tipo}" title="${r.ano}">${r.w ? escudo(r.w) : '–'}</span>`).join('')}</div>
+      <div class="r"><b>${s.tot[x.c]} x ${s.tot[x.r]}</b><br>${s.dono === x.c ? s.seq + ' seguidas à frente' : 'última vez atrás: ' + (s.ult(x.r) || 'nunca')}</div></div>`; }).join('');
+  $('domFaixas').querySelectorAll('.dfx:not(.cab)').forEach(el => el.onclick = () => vai(el.dataset.k));
+  // 2026
+  $('dom26').innerHTML = t26.map(x => `<div class="d26"><div class="dt"><b>${ord(x.t.g.r)} rodada</b><span>${dBR(x.t.g.d)}</span></div><div>${duo(x.c, x.r)}</div><div class="ex">${x.t.g.rem} jogos de sobra para o ${esc(x.r)} · hoje ${x.c === x.t.a ? x.t.xa + ' x ' + x.t.xb : x.t.xb + ' x ' + x.t.xa}</div></div>`).join('');
+  // somatório
+  if (!sd.k) sd.k = fv.k;
+  $('domChips').innerHTML = pares.map(x => `<button class="chip" data-k="${esc(x.p.k)}" aria-pressed="${sd.k === x.p.k}">${duo(x.c, x.r)}</button>`).join('');
+  $('domChips').querySelectorAll('button').forEach(b => b.onclick = () => { sd.k = b.dataset.k; dominio(); });
+  const xp = pares.find(x => x.p.k === sd.k), pp = xp.p;
+  $('domMed').innerHTML = [[true, 'Só com os dois na Série A'], [false, 'Todos os anos (fora da elite = 0)']].map(([soA, rot]) => { const m = mediaPts(pp, soA); if (!m) return '';
+    const mc = pp.a === xp.c ? m.a : m.b, mr = pp.a === xp.c ? m.b : m.a;
+    return `<div class="med"><span class="rt">${rot} · ${m.n} temporadas</span><span class="vl">${escudo(xp.c)}<b>${f1(mc)}</b><span class="sb">x</span><b>${f1(mr)}</b>${escudo(xp.r)}</span><span class="df">${escudo(mc >= mr ? xp.c : xp.r)} <b>${f1(Math.abs(mc - mr))}</b> pontos a mais por campeonato</span></div>`; }).join('');
+  desenhaPts('domPts', sd.k, false);
+}
+function linhasDom(id, S, val, lo, hi, tks, tipTxt){
+  const box = $(id); if (!box) return;
+  const W = box.clientWidth || 800, H = box.clientHeight || 260, mob = W < 520, ml = 40, mr = 16, mt = 16, mb = 26, n = 24;
+  const X = i => ml + 10 + i / (n - 1) * (W - ml - mr - 20), Y = v => mt + (hi - v) / (hi - lo) * (H - mt - mb);
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  tks.forEach(v => g += `<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#141414' : '#E3E3E3'}"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#5C5C5C">${v > 0 && lo < 0 ? '+' + v : v}</text>`);
+  const pa = Math.max(1, Math.ceil(26 / ((W - ml - mr - 20) / (n - 1))));
+  for (let i = n - 1; i >= 0; i -= pa) g += `<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#5C5C5C">${String(2003 + i).slice(2)}</text>`;
+  Object.entries(S).forEach(([c, L], k) => { const off = (k ? 3 : -3) * (lo === 0 && hi === 3 ? 1 : 0); let d = '', ab = false;
+    L.forEach((o,i) => { const v = val(o); if (v == null) { ab = false; return; } d += (ab ? 'L' : 'M') + X(i) + ',' + (Y(v) + off); ab = true; });
+    g += `<path d="${d}" fill="none" stroke="${CORD[c]}" stroke-width="2.6" stroke-linejoin="round" opacity=".9"/>`;
+    L.forEach((o,i) => { const v = val(o); if (v != null) g += `<circle cx="${X(i)}" cy="${Y(v) + off}" r="3.6" fill="${CORD[c]}"/>`; }); });
+  g += `<line class="gu" x1="0" x2="0" y1="${mt}" y2="${H-mb}" stroke="#141414" stroke-dasharray="3 3" opacity="0"/><rect class="cap" x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}" fill="transparent"/></svg>`;
+  box.innerHTML = g;
+  const svg = box.querySelector('svg'), cap = box.querySelector('.cap'), gu = box.querySelector('.gu');
+  const move = e => { const rc = svg.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, i = Math.max(0, Math.min(n - 1, Math.round((px - ml - 10) / (W - ml - mr - 20) * (n - 1))));
+    gu.setAttribute('x1', X(i)); gu.setAttribute('x2', X(i)); gu.setAttribute('opacity', 1);
+    mostra(e, `<b>${2003 + i}</b>` + Object.entries(S).map(([c, L]) => `<span class="tl">${escudo(c)} ${val(L[i]) == null ? 'na Série B' : tipTxt(L[i])}</span>`).join('')); };
+  cap.addEventListener('pointermove', move); cap.addEventListener('pointerdown', move);
+  cap.addEventListener('pointerleave', () => { esconde(); gu.setAttribute('opacity', 0); });
+}
 /* ---------- abas ---------- */
-const DESENHA = {classicos(){ grade(); detalhe(); }, recordes, ano2026, clubes};
+const DESENHA = {classicos(){ grade(); detalhe(); }, recordes, ano2026, clubes, dominio};
 function abre(t, hash=true){
   document.querySelectorAll('#abas button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
   Object.keys(DESENHA).forEach(s => $(s).classList.toggle('hide', s !== t));
   DESENHA[t](); esconde();
   if (hash) try { history.replaceState(null, '', '#' + t); } catch(e) {}
 }
+$('abaDom').innerHTML = escudo('Flamengo') + escudo('Palmeiras') + 'Domínio';
 $('marca').src = D.marca; $('brlogo').src = D.br; kpis();
 chips('ufChips', [['','Todos'], ...UFS.map(u => [u,u])], st, 'uf', grade);
 chips('tipoChips', [['classico','Clássicos'],['estadual','Outros duelos estaduais']], st, 'tipo', grade);
