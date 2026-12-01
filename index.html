@@ -200,9 +200,12 @@ button:focus-visible{outline:2px solid var(--roxo);outline-offset:2px}
   <h2>As maiores <em>viradas</em></h2>
   <p class="h2sub">Maior desvantagem em pontos, numa rodada, de quem terminou à frente.</p>
   <div id="recVirada"></div>
-  <h2>Maiores <em>sequências</em></h2>
-  <p class="h2sub">Temporadas seguidas à frente do rival. Ano com o rival fora da Série A conta para quem estava nela; com os dois fora, vale a Série B. Em roxo, as que seguem em 2026.</p>
+  <h2>Maiores <em>sequências</em>, em todos os anos</h2>
+  <p class="h2sub">Temporadas seguidas à frente do rival, mesmo fora da elite: ano com o rival fora da Série A conta para quem estava nela; com os dois fora, vale a Série B. Em roxo, as que seguem em 2026.</p>
   <div id="recSeq"></div>
+  <h2>Maiores <em>sequências</em> com os dois na Série A</h2>
+  <p class="h2sub">Só as temporadas com os dois na Série A. Ano em que um deles esteve fora não soma nem interrompe. Em roxo, as que seguem em 2026.</p>
+  <div id="recSeqA"></div>
   <h2>Só no <em>último jogo</em></h2>
   <p class="h2sub">Decididos quando o rival já não tinha jogos: na última rodada, no desempate ou no tribunal.</p>
   <div class="ult" id="recUltimo"></div>
@@ -381,8 +384,8 @@ function linha(t){
   const f = t.f, pf = f === t.a ? t.pa : t.pb, po = f === t.a ? t.pb : t.pa, xf = f === t.a ? t.xa : t.xb, xo = f === t.a ? t.xb : t.xa;
   const fr = t.g ? clube(f,'venc') : `${escudo(t.a)} <span class="sb">x</span> ${escudo(t.b)}`;
   return `<tr class="clic${t.ano === st.ano ? ' sel' : ''}" data-ano="${t.ano}"><td class="n"><b>${t.ano}</b></td><td>${fr}</td>
-    <td class="n">${pf}º x ${po}º</td><td class="n">${xf} x ${xo}</td><td>${garantiu(t)}</td>
-    <td class="n">${t.mv ? `+${t.mv} <span class="neg">na ${ord(t.mvR)}</span>` : '–'}</td><td class="n">${t.vir >= 3 && t.virR >= 5 ? `+${t.vir} <span class="neg">na ${ord(t.virR)}</span>` : '–'}</td></tr>`;
+    <td class="n"><b>${pf}º x ${po}º</b></td><td class="n"><b>${xf} x ${xo}</b></td><td>${garantiu(t)}</td>
+    <td class="n">${t.mv ? `<b>+${t.mv}</b> <span class="neg">na ${ord(t.mvR)}</span>` : '–'}</td><td class="n">${t.vir >= 3 && t.virR >= 5 ? `<b>+${t.vir}</b> <span class="neg">na ${ord(t.virR)}</span>` : '–'}</td></tr>`;
 }
 
 /* somatório de pontos ano a ano (fora da Série A = 0) */
@@ -403,7 +406,7 @@ function desenhaPts(){
   const lead = ca >= cb ? p.a : p.b, cor = c => c === lead ? '#400078' : '#8A8A8A';
   [[p.b,'cb'],[p.a,'ca']].forEach(([c,k]) => { let d = ''; S.forEach((r,i) => d += (i ? 'L' : 'M') + X(i) + ',' + Y(r[k])); g += `<path d="${d}" fill="none" stroke="${cor(c)}" stroke-width="3" stroke-linejoin="round"/>`; });
   const ya = Y(ca), yb = Y(cb), sep = Math.abs(ya - yb) < 30 ? (ya < yb ? [-15, 15] : [15, -15]) : [0, 0];
-  [[p.a, ca, ya + sep[0]], [p.b, cb, yb + sep[1]]].forEach(([c,v,y]) => g += svgEsc(c, W - mr + 6, y - 12, 24) + `<text x="${W - mr + 34}" y="${y + 5}" font-size="${mob ? 12 : 14}" font-weight="700" fill="${cor(c)}">${f(v)}</text>`);
+  [[p.a, ca, ya + sep[0]], [p.b, cb, yb + sep[1]]].map(([c,v,y]) => [c, v, Math.max(14, Math.min(H - mb - 14, y))]).forEach(([c,v,y]) => g += svgEsc(c, W - mr + 6, y - 12, 24) + `<text x="${W - mr + 34}" y="${y + 5}" font-size="${mob ? 12 : 14}" font-weight="700" fill="${cor(c)}">${f(v)}</text>`);
   const pa = Math.max(1, Math.ceil(26 / ((W - ml - mr) / Math.max(1, n - 1)))), tk = S.map((r,i) => i).filter(i => (n - 1 - i) % pa === 0);
   tk.forEach(i => g += `<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#5C5C5C">${String(S[i].ano).slice(2)}</text>`);
   g += `<line id="guiaP" x1="0" x2="0" y1="${mt}" y2="${H-mb}" stroke="#141414" stroke-dasharray="3 3" opacity="0"/><rect id="capP" x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}" fill="transparent"/></svg>`;
@@ -489,21 +492,25 @@ function barras(id, L, mx, txt){
       <div class="tr"><i style="width:${w}%"></i><span style="--w:${w}%">${txt.r(t)}<small>${txt.s(t)}</small></span></div></div>`; }).join('');
   $(id).querySelectorAll('.hb').forEach(el => el.onclick = () => vai(el.dataset.k, +el.dataset.ano));
 }
+function seqBarras(id, filtro){
+  const seqs = [];
+  PARES.filter(p => sr.tipo === 'todos' || p.tipo === 'classico').forEach(p => { const V = anosPar(p).filter(filtro); let i = 0;
+    while (i < V.length) { let j = i; while (j + 1 < V.length && V[j+1].w === V[i].w) j++;
+      seqs.push({p, c:V[i].w, n:j-i+1, de:V[i].ano, ate:V[j].ano, viva: j === V.length - 1 && V[j].ano >= 2026}); i = j + 1; } });
+  const S = seqs.filter(x => x.n >= 4).sort((a,b) => b.n - a.n || b.ate - a.ate).slice(0, 14);
+  $(id).innerHTML = S.map(x => { const w = 38 * x.n / S[0].n;
+    return `<div class="hb" data-k="${esc(x.p.k)}"><div class="rot"><b></b>${duo(x.c, outro(x.p, x.c))}</div>
+      <div class="tr"><i style="width:${w}%;background:${x.viva ? '#400078' : '#9E9E9E'}"></i><span style="--w:${w}%;color:${x.viva ? '#400078' : '#5C5C5C'}">${x.n} anos<small>${x.de}–${x.ate}${x.viva ? ', segue' : ''}</small></span></div></div>`; }).join('');
+  $(id).querySelectorAll('.hb').forEach(el => el.onclick = () => vai(el.dataset.k));
+}
 function recordes(){
   const C = T.filter(t => sr.tipo === 'todos' || t.tipo === 'classico'), F = C.filter(t => t.g && !t.trib && !t.g.des);
   const cedo = [...F].sort((a,b) => b.g.rem - a.g.rem || a.g.r - b.g.r).slice(0, 12);
   barras('recCedo', cedo, cedo[0].g.rem, {v:t => t.g.rem, r:t => jogosTxt(t.g.rem), s:t => `${ord(t.g.r)} rodada · ${dBR(t.g.d)}`});
   const vir = C.filter(t => t.g && t.vir > 0).sort((a,b) => b.vir - a.vir || b.ano - a.ano).slice(0, 12);
   barras('recVirada', vir, vir[0].vir, {v:t => t.vir, r:t => t.vir + ' pts', s:t => `atrás na ${ord(t.virR)} · fim ${t.f === t.a ? t.xa + ' x ' + t.xb : t.xb + ' x ' + t.xa}`});
-  const seqs = [];
-  PARES.filter(p => sr.tipo === 'todos' || p.tipo === 'classico').forEach(p => { const V = anosPar(p).filter(r => r.w); let i = 0;
-    while (i < V.length) { let j = i; while (j + 1 < V.length && V[j+1].w === V[i].w) j++;
-      seqs.push({p, c:V[i].w, n:j-i+1, de:V[i].ano, ate:V[j].ano, viva: j === V.length - 1 && V[j].ano >= 2026}); i = j + 1; } });
-  const S = seqs.filter(x => x.n >= 5).sort((a,b) => b.n - a.n || b.ate - a.ate).slice(0, 14);
-  $('recSeq').innerHTML = S.map(x => { const w = 38 * x.n / S[0].n;
-    return `<div class="hb" data-k="${esc(x.p.k)}"><div class="rot"><b></b>${duo(x.c, outro(x.p, x.c))}</div>
-      <div class="tr"><i style="width:${w}%;background:${x.viva ? '#400078' : '#9E9E9E'}"></i><span style="--w:${w}%;color:${x.viva ? '#400078' : '#5C5C5C'}">${x.n} anos<small>${x.de}–${x.ate}${x.viva ? ', segue' : ''}</small></span></div></div>`; }).join('');
-  $('recSeq').querySelectorAll('.hb').forEach(el => el.onclick = () => vai(el.dataset.k));
+  seqBarras('recSeq', r => r.w);
+  seqBarras('recSeqA', r => r.w && r.tipo === 'A');
   const U = C.filter(t => t.g && (t.g.rem === 0 || t.trib)).sort((a,b) => b.ano - a.ano);
   $('recUltimo').innerHTML = U.map(t => `<div data-k="${esc(t.k)}" data-ano="${t.ano}"><b>${t.ano}</b>${duo(t.f, outro(t, t.f))}<span>${ord(t.g.r)} rodada · ${dBR(t.g.d)}${t.g.des ? ' · desempate' : t.trib ? ' · STJD' : ''}</span></div>`).join('');
   $('recUltimo').querySelectorAll('[data-k]').forEach(el => el.onclick = () => vai(el.dataset.k, +el.dataset.ano));
@@ -534,8 +541,8 @@ function clubes(){
     return {p, r, s, cedo, fora}; });
   const tot = R.reduce((o,x) => (o[0] += x.s.tot[c], o[1] += x.s.tot[x.r], o), [0,0]);
   $('clDet').innerHTML = `<div class="placar" style="margin-top:28px;padding-top:18px;border-top:2px solid #141414"><span class="lado">${escudo(c)}${esc(c)}</span><span class="num${tot[0] >= tot[1] ? ' lid' : ''}">${tot[0]}</span><span class="x">x</span><span class="num${tot[1] > tot[0] ? ' lid' : ''}">${tot[1]}</span><span class="lg">contra os rivais locais desde 2003, contando os anos fora da elite</span></div>
-  <div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th>Rival</th><th class="n">À frente</th><th class="n">Atrás</th><th class="n">Só com os dois na Série A</th><th class="n">Pontos a mais por campeonato<br><span style="font-weight:500">Série A · todos os anos</span></th><th class="n">Sequência atual</th><th class="n">Garantiu mais cedo</th><th class="n">Última vez à frente</th><th class="n">Última vez atrás</th></tr></thead><tbody>
-  ${R.map(x => `<tr class="clic" data-k="${esc(x.p.k)}"><td>${clube(x.r)}</td><td class="n"><b>${x.s.tot[c]}</b></td><td class="n">${x.s.tot[x.r]}</td><td class="n">${x.s.w[c]} x ${x.s.w[x.r]}</td><td class="n">${(() => { const m1 = mediaPts(x.p, true), m2 = mediaPts(x.p, false), sg = m => m ? sinal(x.p.a === c ? m.d : -m.d) : '–'; return `<b>${sg(m1)}</b> · ${sg(m2)}`; })()}</td>
+  <div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th>Rival</th><th class="n">À frente</th><th class="n">Atrás</th><th class="n">Só com os dois na Série A</th><th class="n">Pontos a mais por campeonato<br><span style="font-weight:500">Série A / todos os anos</span></th><th class="n">Sequência atual</th><th class="n">Garantiu mais cedo</th><th class="n">Última vez à frente</th><th class="n">Última vez atrás</th></tr></thead><tbody>
+  ${R.map(x => `<tr class="clic" data-k="${esc(x.p.k)}"><td>${clube(x.r)}</td><td class="n"><b>${x.s.tot[c]}</b></td><td class="n">${x.s.tot[x.r]}</td><td class="n">${x.s.w[c]} x ${x.s.w[x.r]}</td><td class="n">${(() => { const m1 = mediaPts(x.p, true), m2 = mediaPts(x.p, false), sg = m => m ? sinal(x.p.a === c ? m.d : -m.d) : '–'; return `<b>${sg(m1)}</b> / ${sg(m2)}`; })()}</td>
     <td class="n">${x.s.dono ? (x.s.dono === c ? `<b>${x.s.seq} à frente</b>` : `${x.s.seq} atrás`) : '–'}</td><td class="n">${x.cedo ? `${x.cedo.ano}, ${ord(x.cedo.g.r)} rodada` : '–'}</td>
     <td class="n">${x.s.ult(c) || 'nunca'}</td><td class="n">${x.s.ult(x.r) || 'nunca'}</td></tr>`).join('')}</tbody></table></div>
   <p class="h2sub" style="margin-top:8px">À frente e atrás contam todos os anos: quem estava na Série A terminou à frente de quem estava fora; com os dois fora, vale a Série B.</p>`;
