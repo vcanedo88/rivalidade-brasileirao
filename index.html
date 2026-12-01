@@ -306,9 +306,9 @@ function kpis(){
   const ult = C.filter(t => t.g && t.g.rem === 0), nd = C.filter(fechado).length, des = C.filter(t => t.g && t.g.des).length;
   $('kpis').innerHTML = `
   <div class="kpi destaque"><span class="rot">Mais cedo</span><b>${escudo(top.f)}${ord(top.g.r)} rodada</b><span class="det">Recorde de vantagem antecipada: ${esc(top.f)} sobre o ${esc(outro(top, top.f))}, em ${top.ano}</span></div>
-  <div class="kpi"><span class="rot">Em média</span><b>${med.toFixed(1).replace('.',',')} jogos</b><span class="det">de antecedência para um rival garantir que fica à frente do outro, em ${nd} duelos desde 2003</span></div>
+  <div class="kpi"><span class="rot">Em média</span><b>${med.toFixed(1).replace('.',',')} jogos</b><span class="det">de antecedência para um rival garantir que fica à frente, em ${nd} duelos desde 2003</span></div>
   <div class="kpi"><span class="rot">Na última rodada</span><b>${ult.length} de ${nd}</b><span class="det">${Math.round(100 * ult.length / nd)}% foram decididos na última rodada, ${des} deles nos critérios de desempate</span></div>
-  <div class="kpi"><span class="rot">Gre-Nal desde 2003</span><b>${escudo('Internacional')}${pg.tot['Internacional']} x ${pg.tot['Grêmio']}${escudo('Grêmio')}</b><span class="det">O Inter tem pequena vantagem sobre o Grêmio, que busca igualar na última rodada</span></div>`;
+  <div class="kpi"><span class="rot">Gre-Nal desde 2003</span><b>${escudo('Grêmio')}${pg.tot['Grêmio']} x ${pg.tot['Internacional']}${escudo('Internacional')}</b><span class="det">O Inter tem pequena vantagem sobre o Grêmio, que busca igualar na última rodada</span></div>`;
 }
 
 /* ---------- CLÁSSICOS ---------- */
